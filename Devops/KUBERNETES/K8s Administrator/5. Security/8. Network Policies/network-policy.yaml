@@ -1,0 +1,53 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-policy
+spec:
+  podSelector:              # pod we want to protect.
+    matchLabels:
+      role: db              # label of pod.
+  policyTypes:              # Ingress and Egress.
+    - Ingress
+  ingress:                  # Specify rules.
+    - from:
+      - podSelector:        # blocks all traffic to db pod except api-pod.
+          matchLabels:
+            name: api-pod
+      - namespaceSelector:  # Any pod with name in any namespace would work so we set the namespace to specify more. 
+          matchLabels:
+            kubernetes.io/metadata.name: prod
+      - ipBlock:
+          cidr: 192.168.5.10/32   # Allows you to specify a range of ip addresses from which you can allow traffic to hit db pod.
+      ports:
+        - protocol: TCP
+          port: 3306
+
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-policy
+spec:
+  podSelector:              # pod we want to protect.
+    matchLabels:
+      role: db              # label of pod.
+  policyTypes:              # Ingress and Egress.
+    - Ingress
+    - Egress
+  ingress:                  # Specify rules.
+    - from:
+      - podSelector:        # blocks all traffic to db pod except api-pod.
+          matchLabels:
+            name: api-pod
+      ports:
+        - protocol: TCP
+          port: 3306
+  egress:
+    - to:
+      - ipBock:
+          cidr: 192.168.5.10/32
+      ports:
+        - protocol: TCP
+          port: 80 
